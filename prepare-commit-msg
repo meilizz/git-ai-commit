@@ -1,0 +1,70 @@
+#!/bin/sh
+# prepare-commit-msg hook for git-ai-commit
+# 当执行git commit时自动生成commit消息
+
+# 获取提交消息文件路径
+COMMIT_MSG_FILE=$1
+COMMIT_SOURCE=${2:-""}
+SHA1=${3:-""}
+
+# 跳过以下情况:
+# - merge commit
+# - amend commit
+# - 已经有commit消息的情况
+if [ "$COMMIT_SOURCE" = "merge" ] || [ "$COMMIT_SOURCE" = "squash" ]; then
+    exit 0
+fi
+
+# 检查是否已经有commit消息(非空且不是默认模板)
+if [ -s "$COMMIT_MSG_FILE" ]; then
+    # 如果文件内容不是git的默认注释，则跳过
+    if ! grep -q "^#" "$COMMIT_MSG_FILE" || grep -q -v "^#" "$COMMIT_MSG_FILE" | grep -q "."; then
+        exit 0
+    fi
+fi
+
+# 检查是否有staged changes
+if git diff --cached --quiet; then
+    echo "chore: empty commit" > "$COMMIT_MSG_FILE"
+    exit 0
+fi
+
+# 检查Python是否可用
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "fix: update files (python3 not found)" > "$COMMIT_MSG_FILE"
+    exit 0
+fi
+
+# 查找ai-commit.py脚本
+AI_COMMIT_SCRIPT=""
+
+# 1. 检查全局安装位置
+if [ -f "$HOME/.git-ai-commit/ai-commit.py" ]; then
+    AI_COMMIT_SCRIPT="$HOME/.git-ai-commit/ai-commit.py"
+# 2. 检查项目根目录
+elif [ -f "$(git rev-parse --show-toplevel)/.git-ai-commit/ai-commit.py" ]; then
+    AI_COMMIT_SCRIPT="$(git rev-parse --show-toplevel)/.git-ai-commit/ai-commit.py"
+# 3. 检查当前目录
+elif [ -f "./ai-commit.py" ]; then
+    AI_COMMIT_SCRIPT="./ai-commit.py"
+fi
+
+# 如果找不到脚本，使用默认消息
+if [ -z "$AI_COMMIT_SCRIPT" ]; then
+    echo "chore: update files" > "$COMMIT_MSG_FILE"
+    exit 0
+fi
+
+# 调用AI生成commit消息
+export LC_ALL=C.UTF-8
+export LANG=C.UTF-8
+GENERATED_MSG=$(python3 "$AI_COMMIT_SCRIPT" 2>/dev/null)
+
+# 检查生成是否成功
+if [ $? -eq 0 ] && [ -n "$GENERATED_MSG" ]; then
+    echo "$GENERATED_MSG" > "$COMMIT_MSG_FILE"
+else
+    echo "chore: update files" > "$COMMIT_MSG_FILE"
+fi
+
+exit 0

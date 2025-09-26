@@ -1,0 +1,20 @@
+{
+    "api_url": "https://api.anthropic.com/v1/messages",
+    "api_key": "",
+    "model": "claude-3-5-sonnet	",
+    "language": "en",
+    "max_tokens": 100,
+    "temperature": 0.3,
+    "commit_types": {
+        "feat": "新功能",
+        "fix": "修复bug",
+        "docs": "文档更新",
+        "style": "代码格式修改",
+        "refactor": "重构代码",
+        "perf": "性能优化",
+        "test": "测试相关",
+        "build": "构建相关",
+        "ci": "CI/CD相关",
+        "chore": "其他修改"
+    }
+}
