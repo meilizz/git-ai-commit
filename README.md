@@ -16,7 +16,7 @@
 
 ```bash
 # 克隆项目
-git clone <项目地址> git-ai-commit
+git clone https://github.com/meilizz/git-ai-commit.git git-ai-commit
 cd git-ai-commit
 
 # 全局安装

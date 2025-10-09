@@ -137,6 +137,7 @@ create_default_config() {
     "language": "zh",
     "max_tokens": 100,
     "temperature": 0.3,
+    "signed_off_by": true,
     "commit_types": {
         "feat": "新功能",
         "fix": "修复bug",

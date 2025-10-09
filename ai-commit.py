@@ -28,6 +28,7 @@ class GitAICommit:
             "language": "zh",
             "max_tokens": 100,
             "temperature": 0.3,
+            "signed_off_by": True,
             "commit_types": {
                 "feat": "新功能",
                 "fix": "修复bug",
@@ -71,6 +72,29 @@ class GitAICommit:
         except subprocess.CalledProcessError as e:
             print(f"获取git变更失败: {e}")
             return "", []
+
+    def get_git_user_signature(self) -> str:
+        """获取Git用户签名信息用于Signed-off-by"""
+        try:
+            # 获取git用户名和邮箱
+            name_result = subprocess.run(['git', 'config', 'user.name'],
+                                       capture_output=True, text=True, check=True,
+                                       encoding='utf-8')
+            email_result = subprocess.run(['git', 'config', 'user.email'],
+                                        capture_output=True, text=True, check=True,
+                                        encoding='utf-8')
+
+            name = name_result.stdout.strip()
+            email = email_result.stdout.strip()
+
+            if name and email:
+                return f"Signed-off-by: {name} <{email}>"
+            else:
+                print("警告: Git用户名或邮箱未配置，跳过Signed-off-by")
+                return ""
+        except subprocess.CalledProcessError:
+            print("警告: 无法获取Git用户信息，跳过Signed-off-by")
+            return ""
 
     def analyze_changes(self, diff_content: str, files: List[str]) -> Dict:
         """分析代码变更"""
@@ -221,7 +245,8 @@ class GitAICommit:
         """生成commit消息"""
         diff_content, files = self.get_staged_changes()
         if not diff_content and not files:
-            return "chore: empty commit"
+            empty_commit = "chore: empty commit"
+            return self.add_signed_off_by(empty_commit)
 
         analysis = self.analyze_changes(diff_content, files)
         commit_type = self.determine_commit_type(analysis)
@@ -281,7 +306,7 @@ Diff片段(前500字符):
         # 尝试调用AI API
         ai_message = self.call_ai_api(prompt)
         if ai_message:
-            return ai_message
+            return self.add_signed_off_by(ai_message)
 
         # 备用规则生成
         scope_str = f"({scope})" if scope else ""
@@ -296,7 +321,24 @@ Diff片段(前500字符):
         else:
             description = "misc changes"
 
-        return f"{commit_type}{scope_str}: {description}"
+        fallback_message = f"{commit_type}{scope_str}: {description}"
+        return self.add_signed_off_by(fallback_message)
+
+    def add_signed_off_by(self, commit_message: str) -> str:
+        """为commit消息添加Signed-off-by行"""
+        if not self.config.get("signed_off_by", False):
+            return commit_message
+
+        signature = self.get_git_user_signature()
+        if not signature:
+            return commit_message
+
+        # 检查是否已经有Signed-off-by行，避免重复
+        if "Signed-off-by:" in commit_message:
+            return commit_message
+
+        # 在消息末尾添加空行和签名
+        return f"{commit_message}\n\n{signature}"
 
 def main():
     """主函数"""
