@@ -202,9 +202,9 @@ class GitAICommit:
         # 根据配置的语言设置提示词
         language = self.config.get("language", "zh")
         if language == "en":
-            system_prompt = "You are a professional Git commit message generator. Generate concise, standard commit messages based on code changes. Use conventional commits format: type(scope): description\n\n- main implementation logic points\n\nDo not wrap the output in code blocks or backticks."
+            system_prompt = "You are a professional Git commit message generator. Generate concise, standard commit messages based on code changes. Use conventional commits format: type(scope): description\n\n1. main implementation logic points\n\nDo not wrap the output in code blocks or backticks."
         else:
-            system_prompt = "你是一个专业的Git提交消息生成助手。请根据代码变更生成简洁、规范的commit消息。使用conventional commits格式: type(scope): description\n\n- 主要实现逻辑要点\n\n请不要在输出上下加```代码块标记。"
+            system_prompt = "你是一个专业的Git提交消息生成助手。请根据代码变更生成简洁、规范的commit消息。使用conventional commits格式: type(scope): description\n\n1. 主要实现逻辑要点\n\n请不要在输出上下加```代码块标记。"
 
         full_prompt = f"{system_prompt}\n\n{prompt}"
 
@@ -273,8 +273,7 @@ Diff snippet (first 500 characters):
 
 Generate a concise commit message in format: type(scope): description
 
-- implementation details
-- code changes made
+Use numbered list (1. 2. 3.) instead of dashes (-) for implementation details and code changes.
 
 Type priority: feat > fix > refactor > docs > style > test > build > ci > chore
 """
@@ -297,8 +296,7 @@ Diff片段(前500字符):
 
 请生成一个简洁的commit消息，格式为: type(scope): description
 
-- 实现细节
-- 代码变更内容
+请使用数字列表(1. 2. 3.)而不是破折号(-)来列举实现细节和代码变更内容。
 
 类型优先级: feat > fix > refactor > docs > style > test > build > ci > chore
 """
